@@ -22,6 +22,7 @@ Soporta múltiples fuentes de datos y funciona de manera nativa y transparente e
   - Banco Central de Venezuela — Dólar BCV (`BCV $`).
   - Banco Central de Venezuela — Euro BCV (`BCV €`).
   - Binance P2P — Promedio en tiempo real de los mejores 10 comerciantes de venta USDT/VES.
+- **"Tasa del Lunes" en Fin de Semana**: Sábados y domingos (00:00 → 00:00 VET) las tasas BCV $/€ se obtienen directamente de **bcv.org.ve**, que ya publica la tasa vigente para el lunes — DolarAPI va atrasado mostrando la del viernes. La etiqueta de fecha efectiva (`· LUN 21/09`) se deriva de la fecha del propio dato, así que nunca miente (data stale del viernes muestra honestamente `· VIE`).
 - **Favorito Configurable**: Haz clic en cualquier fuente para fijarla como principal. La preferencia se guarda automáticamente.
 - **Temporizadores Asíncronos Desacoplados**: 
   - BCV (Dólar + Euro) se actualizan cada 30 min.
@@ -35,6 +36,7 @@ El núcleo de **ACE** está diseñado para garantizar que se sienta como una apl
 ```mermaid
 graph TD
     A[Core Applet ACE<br>Python 3] -->|Fetch| B(DolarAPI)
+    A -->|Scrape fin de semana| B2(bcv.org.ve<br>Fecha Valor)
     A -->|Fetch| C(Binance P2P)
     A --> D{Detector de OS}
     
@@ -45,6 +47,7 @@ graph TD
     G --> H((System Tray Estándar<br>Ícono + Tooltip))
     
     B -.->|Background Thread| A
+    B2 -.->|Solo fin de semana| A
     C -.->|Background Thread| A
 ```
 
@@ -62,7 +65,7 @@ graph TD
 
 3. **Instalación en GNU/Linux (AppImage)**:
    - Descarga el archivo `.AppImage` desde la sección de Releases.
-   - Dale permisos de ejecución: `chmod +x ACE-v1.6.0-x86_64.AppImage`
+   - Dale permisos de ejecución: `chmod +x ACE-v1.7.0-x86_64.AppImage`
    - Haz doble clic para ejecutarlo.
    - *Nota*: Para que el ícono aparezca correctamente en la barra superior (GNOME/Ubuntu), debes tener instalado el paquete de sistema: `sudo apt install gir1.2-ayatanaappindicator3-0.1`
 

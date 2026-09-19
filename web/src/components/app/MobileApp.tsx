@@ -73,7 +73,6 @@ export const MobileApp: React.FC = () => {
               refreshing={refreshing}
               copiedId={copiedId}
               spreadData={spreadData}
-              weekendTag={weekendTag}
               formatPrice={formatPrice}
               onCopyRate={handleCopyRate}
             />

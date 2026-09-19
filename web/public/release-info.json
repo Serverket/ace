@@ -1,5 +1,5 @@
 {
-  "version": "v1.6.0",
-  "note": "BCV monday rates updated, every Saturday and Sunday we'll show Monday's price",
-  "date": "2026-09-19T16:19:05Z"
+  "version": "v1.7.0",
+  "note": "Real Monday BCV rate via bcv.org.ve weekend scrape + honest effective-date tags",
+  "date": "2026-09-19T20:28:51Z"
 }

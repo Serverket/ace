@@ -24,6 +24,7 @@ It supports multiple data sources and runs natively and seamlessly on **Windows,
   - Central Bank of Venezuela — Official USD (`BCV $`).
   - Central Bank of Venezuela — Official EUR (`BCV €`).
   - Binance P2P — Real-time average of the top 10 USDT/VES sell merchants.
+- **Weekend "Monday Rate"**: On weekends (Sat 00:00 → Mon 00:00 VET) BCV $/€ are scraped directly from **bcv.org.ve**, which already publishes the rate effective for Monday — DolarAPI lags behind serving Friday's. The effective date label (`· LUN 21/09`) is derived from the rate's own date, so it never lies (stale Friday data honestly shows `· VIE`).
 - **Configurable Favorite**: Click any source to set it as your primary pinned rate. The preference is automatically saved.
 - **Decoupled Asynchronous Timers**: 
   - BCV (USD + EUR) rates update every 30 minutes.
@@ -37,6 +38,7 @@ The core of **ACE** is designed to ensure it feels like a native application reg
 ```mermaid
 graph TD
     A[ACE Core Applet<br>Python 3] -->|Fetch| B(DolarAPI)
+    A -->|Weekend Scrape| B2(bcv.org.ve<br>Fecha Valor)
     A -->|Fetch| C(Binance P2P)
     A --> D{OS Detector}
     
@@ -47,6 +49,7 @@ graph TD
     G --> H((Standard System Tray<br>Icon + Tooltip))
     
     B -.->|Background Thread| A
+    B2 -.->|Weekend only| A
     C -.->|Background Thread| A
 ```
 
@@ -64,7 +67,7 @@ graph TD
 
 3. **GNU/Linux Installation (AppImage)**:
    - Download the `.AppImage` file from the Releases section.
-   - Grant execution permissions: `chmod +x ACE-v1.6.0-x86_64.AppImage`
+   - Grant execution permissions: `chmod +x ACE-v1.7.0-x86_64.AppImage`
    - Double-click to run it.
    - *Note*: For the icon to render correctly in the top bar (GNOME/Ubuntu), you must have the following system package installed: `sudo apt install gir1.2-ayatanaappindicator3-0.1`
 
@@ -79,7 +82,7 @@ graph TD
 ## 📜 About & Attribution
 
 **Author**: [Serverket](https://serverket.dev)  
-**Version**: v1.6.0  
+**Version**: v1.7.0  
 **License**: [GNU General Public License v3.0 (GPLv3)](LICENSE).
 
 ### 🤝 Special Acknowledgements

@@ -6,6 +6,7 @@ import threading
 import traceback
 import math
 import urllib.request
+import re
 from datetime import datetime, timezone, timedelta
 
 # --- File Logging (essential for pythonw.exe which has no console) ---
@@ -24,7 +25,7 @@ except Exception as _import_err:
     _log_file.flush()
     sys.exit(1)
 
-__version__ = "v1.6.0"
+__version__ = "v1.7.0"
 
 CONFIG_FILE = os.path.join(os.path.dirname(__file__), 'config.json')
 
@@ -64,6 +65,9 @@ def next_monday_label(now=None):
     ahead = (7 - now.weekday()) % 7 or 7
     monday = now + timedelta(days=ahead)
     return monday.strftime('%d/%m')
+
+
+_VET_DAYS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM']
 
 
 def _draw_star(dc, cx, cy, r_out, r_in, fill):
@@ -281,10 +285,12 @@ class AceApplet:
         if val is None:
             return f"{name}: Cargando...{primary_mark}"
         formatted = f"{val:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-        weekend_mark = ""
-        if source in ('bcv', 'euro_bcv') and is_bcv_weekend():
-            weekend_mark = f" · LUN {next_monday_label()}"
-        return f"{name}: {formatted} Bs{weekend_mark}{primary_mark}"
+        day_mark = ""
+        if source in ('bcv', 'euro_bcv'):
+            lbl = self._rate_day_label(source)
+            if lbl:
+                day_mark = f" · {lbl}"
+        return f"{name}: {formatted} Bs{day_mark}{primary_mark}"
 
     def build_pystray_menu(self):
         mk = self.item
@@ -336,6 +342,23 @@ class AceApplet:
         except Exception:
             pass
 
+    def _rate_day_label(self, source):
+        """
+        'LUN 21/09'-style mark derived from the rate's OWN effective date
+        (DolarAPI fechaActualizacion / BCV Fecha Valor). Returns None when
+        the rate is today's — the label never lies about which day it shows.
+        """
+        iso = self.rate_dates.get(source)
+        if not iso:
+            return None
+        try:
+            eff = datetime.fromisoformat(iso).astimezone(_VET)
+        except Exception:
+            return None
+        if eff.date() == _vet_now().date():
+            return None
+        return f"{_VET_DAYS[eff.weekday()]} {eff.strftime('%d/%m')}"
+
     def update_tray_title(self):
         """
         Updates the text/icon visible in the System Tray based on the primary source.
@@ -350,22 +373,22 @@ class AceApplet:
 
         if val is not None:
             formatted  = f"{val:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-            weekend    = is_bcv_weekend() and primary in ('bcv', 'euro_bcv')
+            day_label  = self._rate_day_label(primary) if primary in ('bcv', 'euro_bcv') else None
             title_text = f"{name}: {formatted}"
 
             if self.is_linux:
                 # GNU/Linux: native label has no tooltip — short marker, the
                 # full detail lives in the menu item labels.
-                if weekend:
-                    title_text += " · LUN"
+                if day_label:
+                    title_text += f" · {day_label.split()[0]}"
                 self.GLib.idle_add(self.indicator.set_label, title_text, title_text)
                 create_image(primary, self.tmp_icon)
                 self.GLib.idle_add(self.indicator.set_icon_full, self.tmp_icon, "Icon")
                 self.GLib.idle_add(self.rebuild_linux_menu)
             else:
                 # Windows/macOS: icon with price in pixels + tooltip
-                if weekend:
-                    title_text += f" · tasa lunes {next_monday_label()}"
+                if day_label:
+                    title_text += f" · tasa {day_label.lower()}"
                 self.icon.title = title_text
                 self.icon.icon  = create_text_icon(val, primary)
                 self.icon.update_menu()
@@ -421,6 +444,51 @@ class AceApplet:
                 self.check_changes_and_notify('euro_bcv')
         except Exception as e:
             print("Error dolarapi (EUR):", e)
+
+        # Weekend window (Sat 00:00 → Mon 00:00 VET): DolarAPI lags behind —
+        # still serving Friday's rate — while bcv.org.ve already publishes
+        # the rate effective for Monday. Scrape the source of truth.
+        if is_bcv_weekend():
+            self.fetch_bcv_site()
+
+    def fetch_bcv_site(self):
+        """
+        Scrapes bcv.org.ve for the official USD/EUR rates and Fecha Valor.
+        The BCV certificate chain is broken — verification is relaxed for
+        this read-only public page (same workaround the site itself needs).
+        """
+        try:
+            import urllib3
+            urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+            res  = requests.get(
+                "https://www.bcv.org.ve",
+                headers={'User-Agent': 'Mozilla/5.0'},
+                verify=False, timeout=15
+            )
+            html = res.text
+
+            def _rate(block_id):
+                m = re.search(r'id="' + block_id + r'"([\s\S]*?)</div>\s*</div>', html)
+                # Decimal comma is REQUIRED — otherwise we'd capture "04"
+                # from the dollar-04_2.png icon name. Thousands sep allowed.
+                n = m and re.search(r'([\d.]+,\d+)', m.group(1))
+                return float(n.group(1).replace('.', '').replace(',', '.')) if n else None
+
+            fv = re.search(r'Fecha Valor[\s\S]{0,300}?content="([^"]+)"', html)
+            fecha_valor = fv.group(1) if fv else None
+
+            usd = _rate('dolar')
+            eur = _rate('euro')
+            if usd is not None:
+                self.prices['bcv'] = usd
+                self.rate_dates['bcv'] = fecha_valor
+                self.check_changes_and_notify('bcv')
+            if eur is not None:
+                self.prices['euro_bcv'] = eur
+                self.rate_dates['euro_bcv'] = fecha_valor
+                self.check_changes_and_notify('euro_bcv')
+        except Exception as e:
+            print("Error bcv.org.ve (scrape):", e)
 
     def fetch_binance(self):
         """

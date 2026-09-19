@@ -1,13 +1,13 @@
 import React from 'react';
 import { TrendingUp, Copy, Check } from 'lucide-react';
 import type { RateItem } from '../hooks/useRates';
+import { rateEffectiveTag } from '../lib/bcvWeekend';
 
 interface RatesBoardProps {
   rates: RateItem[];
   refreshing: boolean;
   copiedId: string | null;
   spreadData: { diffBs: string; diffPercent: string } | null;
-  weekendTag?: string | null;
   formatPrice: (val: number | null) => string;
   onCopyRate: (rate: RateItem) => void;
 }
@@ -17,7 +17,6 @@ export const RatesBoard: React.FC<RatesBoardProps> = ({
   refreshing,
   copiedId,
   spreadData,
-  weekendTag,
   formatPrice,
   onCopyRate,
 }) => {
@@ -54,6 +53,12 @@ export const RatesBoard: React.FC<RatesBoardProps> = ({
       <div className="grid grid-cols-1 gap-0 bg-black border-4 border-black md:grid-cols-3">
         {rates.map((rate) => {
           const isCopied = copiedId === rate.id;
+          // Badge from the rate's own effective date — BCV $/€ only.
+          // Monday data says "LUNES"; stale Friday data honestly says "VIE".
+          const effTag =
+            (rate.id === 'bcv' || rate.id === 'euro') && rate.value != null
+              ? rateEffectiveTag(rate.rateDate)
+              : null;
           // Map original gradient colors to brutalist solids for the badge if desired, or just use black/white
           let brutalColor = 'bg-black';
           if (rate.id === 'bcv') brutalColor = 'bg-brutal-blue text-white';
@@ -71,12 +76,12 @@ export const RatesBoard: React.FC<RatesBoardProps> = ({
                   {rate.symbol}
                 </div>
                 <div className="flex gap-2 items-center">
-                  {weekendTag && rate.value != null && (rate.id === 'bcv' || rate.id === 'euro') && (
+                  {effTag && (
                     <div
-                      title="Tasa BCV vigente para el lunes"
+                      title={`Tasa BCV vigente para el ${effTag.toLowerCase()}`}
                       className="flex items-center gap-1.5 px-2 py-1 bg-brutal-yellow border-2 border-black text-[10px] font-black text-black shadow-brutal-sm uppercase"
                     >
-                      <span>Tasa {weekendTag}</span>
+                      <span>Tasa {effTag}</span>
                     </div>
                   )}
                   <div className="flex gap-2 items-center px-3 py-1 text-xs font-black text-black bg-white border-2 border-black shadow-brutal-sm">
