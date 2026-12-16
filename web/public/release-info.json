@@ -1,5 +1,5 @@
 {
-  "version": "v1.7.1",
-  "note": "Vercel Web Analytics integration \u2014 audience measurement, deferred post-DCL script, zero render-blocking",
-  "date": "2026-12-16T20:14:04Z"
+  "version": "v1.7.2",
+  "note": "Open Graph image for rich link previews \u2014 brand logo for social crawlers",
+  "date": "2026-12-16T22:25:59Z"
 }
