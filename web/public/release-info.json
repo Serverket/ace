@@ -1,5 +1,5 @@
 {
-  "version": "v1.7.0",
-  "note": "Real Monday BCV rate via bcv.org.ve weekend scrape + honest effective-date tags",
-  "date": "2026-09-19T20:28:51Z"
+  "version": "v1.7.1",
+  "note": "Vercel Web Analytics integration \u2014 audience measurement, deferred post-DCL script, zero render-blocking",
+  "date": "2026-12-16T20:14:04Z"
 }
